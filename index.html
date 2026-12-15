@@ -105,7 +105,49 @@ $('loginBtn').onclick=()=>{if(!clientId){alert('請先填入 Google OAuth Client
 $('logoutBtn').onclick=()=>{if(token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});token=null;$('loginBtn').classList.remove('hidden');$('logoutBtn').classList.add('hidden');setStatus('已登出；本機資料保留','warn')};
 async function api(url,opts={}){const r=await fetch('https://www.googleapis.com/drive/v3'+url,{...opts,headers:{Authorization:'Bearer '+token,...(opts.headers||{})}});if(!r.ok)throw new Error('Google Drive API '+r.status+': '+(await r.text()));return r.status===204?null:r.json()}
 async function findCloudFile(){const q=encodeURIComponent(`name='${CLOUD_FILE}' and 'appDataFolder' in parents and trashed=false`);const d=await api('/files?spaces=appDataFolder&q='+q+'&fields=files(id,name,modifiedTime)');return d.files?.[0]||null}
-async function uploadCloud(cards){const payload={schemaVersion:2,updatedAt:new Date().toISOString(),cards};const metadata={name:CLOUD_FILE,mimeType:'application/json',parents:['appDataFolder']};const boundary='-------bcv2boundary'+Math.random().toString(16).slice(2);const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(payload)+'\r\n--'+boundary+'--';const url=cloudFileId?`https://www.googleapis.com/upload/drive/v3/files/${cloudFileId}?uploadType=multipart&fields=id,modifiedTime`:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';const r=await fetch(url,{method:cloudFileId?'PATCH':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'multipart/related; boundary='+boundary},body});if(!r.ok)throw new Error('雲端上傳失敗 '+r.status+' '+await r.text());return r.json()}
+async function uploadCloud(cards){
+  const payload={
+    schemaVersion:2,
+    updatedAt:new Date().toISOString(),
+    cards
+  };
+
+  // 建立新檔案時才指定 parents
+  // 更新既有檔案時不可傳送 parents
+  const metadata=cloudFileId
+    ? {name:CLOUD_FILE,mimeType:'application/json'}
+    : {name:CLOUD_FILE,mimeType:'application/json',parents:['appDataFolder']};
+
+  const boundary='-------bcv2boundary'+Math.random().toString(16).slice(2);
+
+  const body=
+    '--'+boundary+'\r\n'+
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n'+
+    JSON.stringify(metadata)+'\r\n'+
+    '--'+boundary+'\r\n'+
+    'Content-Type: application/json\r\n\r\n'+
+    JSON.stringify(payload)+'\r\n'+
+    '--'+boundary+'--';
+
+  const url=cloudFileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${cloudFileId}?uploadType=multipart&fields=id,modifiedTime`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
+
+  const r=await fetch(url,{
+    method:cloudFileId?'PATCH':'POST',
+    headers:{
+      Authorization:'Bearer '+token,
+      'Content-Type':'multipart/related; boundary='+boundary
+    },
+    body
+  });
+
+  if(!r.ok){
+    throw new Error('雲端上傳失敗 '+r.status+' '+await r.text());
+  }
+
+  return r.json();
+}
 async function downloadCloud(file){const r=await fetch('https://www.googleapis.com/drive/v3/files/'+file.id+'?alt=media',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('雲端下載失敗 '+r.status);return r.json()}
 async function syncNow(){if(!token){setStatus('請先連結 Google Drive','warn');return}if(!navigator.onLine){setStatus('目前離線，資料已暫存','warn');return}if(syncBusy)return;syncBusy=true;$('syncBtn').disabled=true;try{const remote=await findCloudFile();cloudFileId=remote?.id||null;const local=await allCards();recomputeDirty();if(!remote){const out=await uploadCloud(local);cloudFileId=out.id;cloudModifiedTime=out.modifiedTime;localStorage.setItem('bc_cloud_modified',cloudModifiedTime||'');for(const c of local){c._dirty=false;await putCard(c)}deletedIds.clear();persistDeleted();await refresh();setStatus('首次雲端備份完成','ok');return}
 const cloudData=await downloadCloud(remote),cloudCards=cloudData.cards||[],cloudStamp=remote.modifiedTime||null;
