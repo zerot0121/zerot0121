@@ -1,0 +1,10 @@
+{
+  "name": "電子名片管理系統",
+  "short_name": "名片管理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#183b56",
+  "description": "個人 Google Drive 雲端同步電子名片管理系統",
+  "icons": []
+}
