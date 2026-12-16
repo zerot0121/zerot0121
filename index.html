@@ -17,39 +17,6 @@ small,.muted{color:#607484}.status{font-size:13px;padding:7px 10px;border-radius
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:600px){.grid2{grid-template-columns:1fr}header{align-items:flex-start}}
 #loginPanel{border-left:4px solid #1c6e8c}.hidden{display:none!important}.pill{font-size:12px;padding:3px 8px;border-radius:20px;background:#edf2f6;color:#425a6b}
 hr{border:0;border-top:1px solid #e2e9ee;margin:14px 0}.notice{font-size:13px;line-height:1.6;background:#f1f6fa;padding:10px;border-radius:9px}
-/* 名片圖片放大檢視 */
-.thumbs img {
-  cursor: zoom-in;
-}
-
-#imageViewer {
-  border: 0;
-  padding: 12px;
-  border-radius: 12px;
-  max-width: 95vw;
-  max-height: 95vh;
-  width: fit-content;
-  background: #fff;
-  box-shadow: 0 8px 40px #0005;
-}
-
-#imageViewer::backdrop {
-  background: rgba(0, 0, 0, 0.82);
-}
-
-#imageViewer img {
-  display: block;
-  max-width: calc(95vw - 24px);
-  max-height: 85vh;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-}
-
-#imageViewer button {
-  display: block;
-  margin: 10px 0 0 auto;
-}
 </style>
 </head>
 <body>
@@ -106,10 +73,6 @@ hr{border:0;border-top:1px solid #e2e9ee;margin:14px 0}.notice{font-size:13px;li
 <p class="notice">名片資料先儲存在目前瀏覽器的 IndexedDB，再透過 Google OAuth 上傳到你帳號中的應用程式專屬資料夾（appDataFolder）。此資料夾通常不會出現在 Google Drive 一般檔案清單中，需透過本系統讀取。離線期間的新增／修改會留在本機，連線後可手動同步。請定期匯出 JSON 備份。登出只會清除本頁記憶體中的授權權杖，不會刪除雲端或本機資料。</p>
 </section>
 </main>
-<dialog id="imageViewer">
-  <img id="largeImage" src="" alt="名片放大圖片">
-  <button type="button" id="closeImage">關閉</button>
-</dialog>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
@@ -131,28 +94,6 @@ async function compressImage(file){if(!file)return null;const img=new Image(),ur
 async function refresh(){localCards=await allCards();recomputeDirty();render();$('queueStatus').textContent='待同步 '+dirtyIds.size+' 筆'}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){const q=$('search').value.trim().toLowerCase();const list=localCards.filter(c=>[c.name,c.companyZh,c.companyEn,c.title,c.email,c.phone,c.notes].join(' ').toLowerCase().includes(q));$('cards').innerHTML=list.length?list.map(c=>`<article class="card"><div class="row"><h3>${esc(c.name)}</h3><span class="pill fit">${dirtyIds.has(c.id)?'待同步':'本機資料'}</span></div><div>${esc(c.companyZh||c.companyEn||'')}</div><div class="muted">${esc(c.title||'')}</div><div class="muted">${esc(c.email||'')}</div><div class="muted">${esc(c.phone||'')}</div><div class="thumbs">${c.front?`<img src="${c.front}" alt="正面">`:''}${c.back?`<img src="${c.back}" alt="反面">`:''}</div><div class="muted">${esc(c.notes||'')}</div><div class="actions"><button class="secondary" onclick="editCard('${c.id}')">編輯</button><button class="danger" onclick="removeCard('${c.id}')">刪除</button></div></article>`).join(''):'<p class="muted">尚無符合條件的名片。</p>'}
-// 點擊名片縮圖，開啟放大檢視
-$('cards').addEventListener('click', e => {
-  const img = e.target.closest('.thumbs img');
-  if (!img) return;
-
-  $('largeImage').src = img.src;
-  $('imageViewer').showModal();
-});
-
-// 關閉放大圖片
-$('closeImage').onclick = () => {
-  $('imageViewer').close();
-  $('largeImage').src = '';
-};
-
-// 點擊黑色背景也可以關閉
-$('imageViewer').addEventListener('click', e => {
-  if (e.target === $('imageViewer')) {
-    $('imageViewer').close();
-    $('largeImage').src = '';
-  }
-});
 function clearForm(){ $('cardForm').reset();$('cardId').value='';$('ocrText').value='';}
 window.editCard=id=>{const c=localCards.find(x=>x.id===id);if(!c)return;$('cardId').value=c.id;['companyZh','companyEn','name','title','email','phone','notes','ocrText'].forEach(k=>$(k).value=c[k]||'');window.scrollTo({top:0,behavior:'smooth'})}
 window.removeCard=async id=>{if(!confirm('確定刪除這張名片？同步後也會從雲端移除。'))return;await delCard(id);deletedIds.add(id);persistDeleted();await refresh();setStatus('有刪除項目待同步','warn')}
