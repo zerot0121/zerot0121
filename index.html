@@ -13,14 +13,47 @@ h1{font-size:20px;margin:0}main{max-width:1050px;margin:auto;padding:16px}.panel
 label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}input,textarea,button{font:inherit}input,textarea{width:100%;padding:10px;border:1px solid #cbd7e0;border-radius:9px;background:#fff;color:#172b3a}textarea{min-height:76px;resize:vertical}
 button{border:0;border-radius:9px;padding:10px 14px;background:#1c6e8c;color:#fff;font-weight:650;cursor:pointer}button.secondary{background:#e8eef3;color:#183b56}button.danger{background:#a93636}button:disabled{opacity:.5;cursor:not-allowed}
 small,.muted{color:#607484}.status{font-size:13px;padding:7px 10px;border-radius:20px;background:#eaf2f7}.status.ok{background:#e5f5eb;color:#17633a}.status.warn{background:#fff3d8;color:#805400}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.card{border:1px solid #dce5ec;border-radius:12px;padding:12px;background:#fff;min-width:0}.card h3{margin:0 0 5px;font-size:17px}.thumbs{display:flex;gap:8px;margin:8px 0}.thumbs img{width:85px;height:60px;object-fit:cover;border-radius:7px;border:1px solid #ddd}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{font-size:13px;padding:7px 10px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:600px){.grid2{grid-template-columns:1fr}header{align-items:flex-start}}
-#loginPanel{border-left:4px solid #1c6e8c}.hidden{display:none!important}.pill{font-size:12px;padding:3px 8px;border-radius:20px;background:#edf2f6;color:#425a6b}
-hr{border:0;border-top:1px solid #e2e9ee;margin:14px 0}.notice{font-size:13px;line-height:1.6;background:#f1f6fa;padding:10px;border-radius:9px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.card{border:1px solid #dce5ec;border-radius:12px;padding:12px;background:#fff;min-width:0}.card h3{margin:0 0 5px;font-size:17px}.thumbs{display:flex;gap:8px;margin:8px 0}.thumbs img {
+  width: 85px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid #ddd;
+  cursor: zoom-in;
+}
+
+#imageViewer {
+  border: 0;
+  padding: 12px;
+  border-radius: 12px;
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 96vh;
+  background: white;
+  box-shadow: 0 8px 40px #0005;
+}
+
+#imageViewer::backdrop {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+#largeImage {
+  display: block;
+  max-width: calc(96vw - 24px);
+  max-height: 85vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+#closeImage {
+  display: block;
+  margin: 10px 0 0 auto;
+}
 </style>
 </head>
 <body>
-<header><div><h1>電子名片管理系統</h1><small style="color:#d7e5ef">Google Drive 雲端同步・離線暫存</small></div><div class="row" style="flex:0 1 auto"><span id="syncStatus" class="status warn">尚未登入</span><button id="loginBtn" class="fit">連結 Google Drive</button><button id="logoutBtn" class="secondary fit hidden">登出</button></div></header>
+<header><div><h1>電子名片管理系統</h1><small style="color:#d7e5ef">Google Drive 雲端同步・離線唯讀</small></div><div class="row" style="flex:0 1 auto"><span id="syncStatus" class="status warn">尚未登入</span><button id="loginBtn" class="fit">連結 Google Drive</button><button id="logoutBtn" class="secondary fit hidden">登出</button></div></header>
 <main>
 <section class="panel" id="setupPanel">
 <h2 style="font-size:17px;margin:0 0 8px">首次設定</h2>
@@ -38,7 +71,7 @@ hr{border:0;border-top:1px solid #e2e9ee;margin:14px 0}.notice{font-size:13px;li
 </section>
 
 <section class="panel">
-<div class="row"><div><h2 style="font-size:17px;margin:0">新增／編輯名片</h2><small>圖片先在本機暫存，按「儲存名片」後加入同步佇列。</small></div><span id="queueStatus" class="pill fit">待同步 0 筆</span></div>
+<div class="row"><div><h2 style="font-size:17px;margin:0">新增／編輯名片</h2><small>必須連線並登入 Google Drive 才能新增或編輯。</small></div><span id="queueStatus" class="pill fit">待同步 0 筆</span></div>
 <form id="cardForm">
 <input type="hidden" id="cardId">
 <div class="grid2">
@@ -70,93 +103,403 @@ hr{border:0;border-top:1px solid #e2e9ee;margin:14px 0}.notice{font-size:13px;li
 </section>
 <section class="panel">
 <strong>資料與隱私說明</strong>
-<p class="notice">名片資料先儲存在目前瀏覽器的 IndexedDB，再透過 Google OAuth 上傳到你帳號中的應用程式專屬資料夾（appDataFolder）。此資料夾通常不會出現在 Google Drive 一般檔案清單中，需透過本系統讀取。離線期間的新增／修改會留在本機，連線後可手動同步。請定期匯出 JSON 備份。登出只會清除本頁記憶體中的授權權杖，不會刪除雲端或本機資料。</p>
+<p class="notice">名片資料儲存在瀏覽器 IndexedDB，並透過 Google OAuth 同步至 Google Drive。離線時只能查看已載入的名片，新增、修改及刪除必須連線完成。請定期匯出 JSON 備份。</p>
 </section>
 </main>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
-const DB_NAME='BusinessCardsCloudV2', STORE='cards', CLOUD_FILE='business-cards-v2.json';
-let db, token=null, clientId=localStorage.getItem('bc_google_client_id')||'', cloudFileId=null, cloudModifiedTime=localStorage.getItem('bc_cloud_modified')||null, syncBusy=false;
-let localCards=[], dirtyIds=new Set(), deletedIds=new Set(JSON.parse(localStorage.getItem('bc_deleted_ids')||'[]')), lastCloudSnapshot=null;
-function persistDeleted(){localStorage.setItem('bc_deleted_ids',JSON.stringify([...deletedIds]))}
-function recomputeDirty(){dirtyIds=new Set([...localCards.filter(c=>c._dirty).map(c=>c.id),...deletedIds])}
-const $=id=>document.getElementById(id);
-$('clientId').value=clientId;
-function setStatus(msg,kind='warn'){$('syncStatus').textContent=msg;$('syncStatus').className='status '+kind}
-function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
-function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
-function allCards(){return new Promise((resolve,reject)=>{const r=tx().getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
-function putCard(c){return new Promise((resolve,reject)=>{const r=tx('readwrite').put(c);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
-function delCard(id){return new Promise((resolve,reject)=>{const r=tx('readwrite').delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
-function blobToDataURL(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)})}
-async function compressImage(file){if(!file)return null;const img=new Image(),url=URL.createObjectURL(file);await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});const scale=Math.min(1,1600/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);return canvas.toDataURL('image/jpeg',.82)}
-async function refresh(){localCards=await allCards();recomputeDirty();render();$('queueStatus').textContent='待同步 '+dirtyIds.size+' 筆'}
-function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){const q=$('search').value.trim().toLowerCase();const list=localCards.filter(c=>[c.name,c.companyZh,c.companyEn,c.title,c.email,c.phone,c.notes].join(' ').toLowerCase().includes(q));$('cards').innerHTML=list.length?list.map(c=>`<article class="card"><div class="row"><h3>${esc(c.name)}</h3><span class="pill fit">${dirtyIds.has(c.id)?'待同步':'本機資料'}</span></div><div>${esc(c.companyZh||c.companyEn||'')}</div><div class="muted">${esc(c.title||'')}</div><div class="muted">${esc(c.email||'')}</div><div class="muted">${esc(c.phone||'')}</div><div class="thumbs">${c.front?`<img src="${c.front}" alt="正面">`:''}${c.back?`<img src="${c.back}" alt="反面">`:''}</div><div class="muted">${esc(c.notes||'')}</div><div class="actions"><button class="secondary" onclick="editCard('${c.id}')">編輯</button><button class="danger" onclick="removeCard('${c.id}')">刪除</button></div></article>`).join(''):'<p class="muted">尚無符合條件的名片。</p>'}
-function clearForm(){ $('cardForm').reset();$('cardId').value='';$('ocrText').value='';}
-window.editCard=id=>{const c=localCards.find(x=>x.id===id);if(!c)return;$('cardId').value=c.id;['companyZh','companyEn','name','title','email','phone','notes','ocrText'].forEach(k=>$(k).value=c[k]||'');window.scrollTo({top:0,behavior:'smooth'})}
-window.removeCard=async id=>{if(!confirm('確定刪除這張名片？同步後也會從雲端移除。'))return;await delCard(id);deletedIds.add(id);persistDeleted();await refresh();setStatus('有刪除項目待同步','warn')}
-$('cardForm').onsubmit=async e=>{e.preventDefault();const id=$('cardId').value||crypto.randomUUID();const old=localCards.find(x=>x.id===id)||{};const frontFile=$('front').files[0],backFile=$('back').files[0];const c={...old,id,companyZh:$('companyZh').value.trim(),companyEn:$('companyEn').value.trim(),name:$('name').value.trim(),title:$('title').value.trim(),email:$('email').value.trim(),phone:$('phone').value.trim(),notes:$('notes').value.trim(),ocrText:$('ocrText').value,front:frontFile?await compressImage(frontFile):(old.front||null),back:backFile?await compressImage(backFile):(old.back||null),updatedAt:new Date().toISOString(),_dirty:true};await putCard(c);clearForm();await refresh();setStatus(navigator.onLine?'已儲存本機，等待同步':'離線已暫存','warn');if(token&&navigator.onLine)syncNow()};
-$('clearForm').onclick=clearForm;$('search').oninput=render;
-$('saveClient').onclick=()=>{clientId=$('clientId').value.trim();localStorage.setItem('bc_google_client_id',clientId);alert('已儲存 Client ID。請重新整理頁面後連結 Google Drive。');};
-$('howto').onclick=()=>$('howtoText').classList.toggle('hidden');
-$('loginBtn').onclick=()=>{if(!clientId){alert('請先填入 Google OAuth Client ID');return}if(!window.google?.accounts?.oauth2){alert('Google 登入元件尚未載入，請確認網路後重試');return}const c=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/drive.appdata',callback:async r=>{if(r.error){setStatus('Google 授權失敗','warn');alert(r.error);return}token=r.access_token;$('loginBtn').classList.add('hidden');$('logoutBtn').classList.remove('hidden');setStatus('Google Drive 已連結','ok');await syncNow()}});c.requestAccessToken({prompt:'consent'})};
-$('logoutBtn').onclick=()=>{if(token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});token=null;$('loginBtn').classList.remove('hidden');$('logoutBtn').classList.add('hidden');setStatus('已登出；本機資料保留','warn')};
-async function api(url,opts={}){const r=await fetch('https://www.googleapis.com/drive/v3'+url,{...opts,headers:{Authorization:'Bearer '+token,...(opts.headers||{})}});if(!r.ok)throw new Error('Google Drive API '+r.status+': '+(await r.text()));return r.status===204?null:r.json()}
-async function findCloudFile(){const q=encodeURIComponent(`name='${CLOUD_FILE}' and 'appDataFolder' in parents and trashed=false`);const d=await api('/files?spaces=appDataFolder&q='+q+'&fields=files(id,name,modifiedTime)');return d.files?.[0]||null}
-async function uploadCloud(cards){
-  const payload={
-    schemaVersion:2,
-    updatedAt:new Date().toISOString(),
-    cards
-  };
+const DB_NAME = 'BusinessCardsCloudV2';
+const STORE = 'cards';
+const CLOUD_FILE = 'business-cards-v2.json';
 
-  // 建立新檔案時才指定 parents
-  // 更新既有檔案時不可傳送 parents
-  const metadata=cloudFileId
-    ? {name:CLOUD_FILE,mimeType:'application/json'}
-    : {name:CLOUD_FILE,mimeType:'application/json',parents:['appDataFolder']};
+let db;
+let token = null;
+let clientId = localStorage.getItem('bc_google_client_id') || '';
+let cloudFileId = null;
+let syncBusy = false;
+let localCards = [];
 
-  const boundary='-------bcv2boundary'+Math.random().toString(16).slice(2);
+let deletedIds = new Set(
+  JSON.parse(localStorage.getItem('bc_deleted_ids') || '[]')
+);
 
-  const body=
-    '--'+boundary+'\r\n'+
-    'Content-Type: application/json; charset=UTF-8\r\n\r\n'+
-    JSON.stringify(metadata)+'\r\n'+
-    '--'+boundary+'\r\n'+
-    'Content-Type: application/json\r\n\r\n'+
-    JSON.stringify(payload)+'\r\n'+
-    '--'+boundary+'--';
+const $ = id => document.getElementById(id);
 
-  const url=cloudFileId
-    ? `https://www.googleapis.com/upload/drive/v3/files/${cloudFileId}?uploadType=multipart&fields=id,modifiedTime`
-    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
+$('clientId').value = clientId;
 
-  const r=await fetch(url,{
-    method:cloudFileId?'PATCH':'POST',
-    headers:{
-      Authorization:'Bearer '+token,
-      'Content-Type':'multipart/related; boundary='+boundary
-    },
-    body
+function setStatus(msg, kind = 'warn') {
+  $('syncStatus').textContent = msg;
+  $('syncStatus').className = 'status ' + kind;
+}
+
+function canWrite() {
+  return !!token && navigator.onLine;
+}
+
+// ---------- IndexedDB ----------
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB_NAME, 1);
+
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains(STORE)) {
+        r.result.createObjectStore(STORE, { keyPath: 'id' });
+      }
+    };
+
+    r.onsuccess = () => {
+      db = r.result;
+      resolve();
+    };
+
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function tx(mode = 'readonly') {
+  return db.transaction(STORE, mode).objectStore(STORE);
+}
+
+function allCards() {
+  return new Promise((resolve, reject) => {
+    const r = tx().getAll();
+    r.onsuccess = () => resolve(r.result || []);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function putCard(c) {
+  return new Promise((resolve, reject) => {
+    const r = tx('readwrite').put(c);
+    r.onsuccess = resolve;
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function delCard(id) {
+  return new Promise((resolve, reject) => {
+    const r = tx('readwrite').delete(id);
+    r.onsuccess = resolve;
+    r.onerror = () => reject(r.error);
+  });
+}
+
+// ---------- 圖片處理 ----------
+
+async function compressImage(file) {
+  if (!file) return null;
+
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+
+  try {
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = url;
+    });
+
+    const scale = Math.min(
+      1,
+      1600 / Math.max(img.width, img.height)
+    );
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+
+    canvas.getContext('2d').drawImage(
+      img, 0, 0, canvas.width, canvas.height
+    );
+
+    return canvas.toDataURL('image/jpeg', 0.82);
+
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ---------- 畫面顯示 ----------
+
+async function refresh() {
+  localCards = await allCards();
+  render();
+
+  $('queueStatus').textContent =
+    canWrite() ? '線上編輯模式' : '離線唯讀模式';
+}
+
+function esc(s = '') {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+
+  const list = localCards.filter(c =>
+    [
+      c.name, c.companyZh, c.companyEn,
+      c.title, c.email, c.phone, c.notes
+    ].join(' ').toLowerCase().includes(q)
+  );
+
+  const editable = canWrite();
+
+  $('cards').innerHTML = list.length
+    ? list.map(c => `
+      <article class="card">
+        <div class="row">
+          <h3>${esc(c.name)}</h3>
+          <span class="pill fit">已載入</span>
+        </div>
+
+        <div>${esc(c.companyZh || c.companyEn || '')}</div>
+        <div class="muted">${esc(c.title || '')}</div>
+        <div class="muted">${esc(c.email || '')}</div>
+        <div class="muted">${esc(c.phone || '')}</div>
+
+        <div class="thumbs">
+          ${c.front ? `<img src="${c.front}" alt="正面">` : ''}
+          ${c.back ? `<img src="${c.back}" alt="反面">` : ''}
+        </div>
+
+        <div class="muted">${esc(c.notes || '')}</div>
+
+        <div class="actions">
+          <button class="secondary"
+            ${editable ? '' : 'disabled'}
+            onclick="editCard('${c.id}')">編輯</button>
+
+          <button class="danger"
+            ${editable ? '' : 'disabled'}
+            onclick="removeCard('${c.id}')">刪除</button>
+        </div>
+      </article>
+    `).join('')
+    : '<p class="muted">尚無符合條件的名片。</p>';
+
+  $('cardForm').querySelectorAll(
+    'input:not([type=hidden]),textarea,button[type=submit],#ocrBtn'
+  ).forEach(el => {
+    el.disabled = !editable;
   });
 
-  if(!r.ok){
-    throw new Error('雲端上傳失敗 '+r.status+' '+await r.text());
+  $('syncBtn').disabled = !editable;
+  $('importBtn').disabled = !editable;
+
+  $('exportBtn').disabled = false;
+  $('csvBtn').disabled = false;
+}
+
+function clearForm() {
+  $('cardForm').reset();
+  $('cardId').value = '';
+  $('ocrText').value = '';
+  render();
+}
+
+// ---------- 編輯與刪除 ----------
+
+window.editCard = id => {
+  if (!canWrite()) {
+    alert('離線時只能查看名片，請連線並登入 Google Drive 後再編輯。');
+    return;
+  }
+
+  const c = localCards.find(x => x.id === id);
+  if (!c) return;
+
+  $('cardId').value = c.id;
+
+  [
+    'companyZh', 'companyEn', 'name',
+    'title', 'email', 'phone', 'notes', 'ocrText'
+  ].forEach(k => {
+    $(k).value = c[k] || '';
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.removeCard = async id => {
+  if (!canWrite()) {
+    alert('請連線並登入 Google Drive 後再刪除名片。');
+    return;
+  }
+
+  if (!confirm('確定刪除這張名片？此操作會同步刪除雲端資料。')) {
+    return;
+  }
+
+  try {
+    await changeCloudCards(cards =>
+      cards.filter(c => c.id !== id)
+    );
+
+    setStatus('名片已從雲端刪除', 'ok');
+
+  } catch (err) {
+    alert('刪除失敗：' + err.message);
+    setStatus('刪除失敗：' + err.message, 'warn');
+  }
+};
+
+// ---------- Google Drive API ----------
+
+async function api(url, opts = {}) {
+  const r = await fetch(
+    'https://www.googleapis.com/drive/v3' + url,
+    {
+      ...opts,
+      headers: {
+        Authorization: 'Bearer ' + token,
+        ...(opts.headers || {})
+      }
+    }
+  );
+
+  if (!r.ok) {
+    throw new Error(
+      'Google Drive API ' + r.status + ': ' + await r.text()
+    );
+  }
+
+  return r.status === 204 ? null : r.json();
+}
+
+async function findCloudFile() {
+  const q = encodeURIComponent(
+    `name='${CLOUD_FILE}' and 'appDataFolder' in parents and trashed=false`
+  );
+
+  const d = await api(
+    '/files?spaces=appDataFolder&q=' + q +
+    '&fields=files(id,name,modifiedTime)'
+  );
+
+  return d.files?.[0] || null;
+}
+
+async function downloadCloud(file) {
+  const r = await fetch(
+    'https://www.googleapis.com/drive/v3/files/' +
+    file.id + '?alt=media',
+    {
+      headers: {
+        Authorization: 'Bearer ' + token
+      }
+    }
+  );
+
+  if (!r.ok) {
+    throw new Error('雲端下載失敗 ' + r.status);
   }
 
   return r.json();
 }
-async function downloadCloud(file){const r=await fetch('https://www.googleapis.com/drive/v3/files/'+file.id+'?alt=media',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('雲端下載失敗 '+r.status);return r.json()}
-async function syncNow() {
-  if (!token) {
-    setStatus('請先連結 Google Drive', 'warn');
-    return;
+
+async function uploadCloud(cards) {
+  const payload = {
+    schemaVersion: 2,
+    updatedAt: new Date().toISOString(),
+    cards
+  };
+
+  const metadata = cloudFileId
+    ? {
+        name: CLOUD_FILE,
+        mimeType: 'application/json'
+      }
+    : {
+        name: CLOUD_FILE,
+        mimeType: 'application/json',
+        parents: ['appDataFolder']
+      };
+
+  const boundary =
+    '-------bcv3boundary' + Math.random().toString(16).slice(2);
+
+  const body =
+    '--' + boundary + '\r\n' +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify(metadata) + '\r\n' +
+    '--' + boundary + '\r\n' +
+    'Content-Type: application/json\r\n\r\n' +
+    JSON.stringify(payload) + '\r\n' +
+    '--' + boundary + '--';
+
+  const url = cloudFileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${cloudFileId}?uploadType=multipart&fields=id,modifiedTime`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
+
+  const r = await fetch(url, {
+    method: cloudFileId ? 'PATCH' : 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'multipart/related; boundary=' + boundary
+    },
+    body
+  });
+
+  if (!r.ok) {
+    throw new Error(
+      '雲端上傳失敗 ' + r.status + ' ' + await r.text()
+    );
   }
 
-  if (!navigator.onLine) {
-    setStatus('目前離線，資料已暫存', 'warn');
+  return r.json();
+}
+
+// ---------- 本機快取 ----------
+
+async function cacheCloudCards(cards) {
+  const oldCards = await allCards();
+  const cloudIds = new Set(cards.map(c => c.id));
+
+  for (const old of oldCards) {
+    if (!cloudIds.has(old.id)) {
+      await delCard(old.id);
+    }
+  }
+
+  for (const c of cards) {
+    const clean = { ...c };
+    delete clean._dirty;
+    await putCard(clean);
+  }
+
+  localCards = cards.map(c => {
+    const clean = { ...c };
+    delete clean._dirty;
+    return clean;
+  });
+
+  render();
+}
+
+async function getCloudCards() {
+  const remote = await findCloudFile();
+  cloudFileId = remote?.id || null;
+
+  if (!remote) return null;
+
+  const data = await downloadCloud(remote);
+  return data.cards || [];
+}
+
+// ---------- 首次轉換與雲端同步 ----------
+
+async function syncNow() {
+  if (!canWrite()) {
+    setStatus('請連線並登入 Google Drive', 'warn');
     return;
   }
 
@@ -165,135 +508,451 @@ async function syncNow() {
   syncBusy = true;
   $('syncBtn').disabled = true;
 
-  let stage = '準備同步';
-
   try {
-    // 1. 讀取本機資料及待同步清單
-    stage = '讀取本機資料';
     const local = await allCards();
-    recomputeDirty();
+    const cloud = await getCloudCards();
 
-    const pendingIds = new Set(dirtyIds);
+    let merged;
 
-    // 2. 搜尋雲端檔案
-    stage = '搜尋雲端檔案';
-    const remote = await findCloudFile();
-    cloudFileId = remote?.id || null;
+    if (cloud === null) {
+      // 雲端沒有檔案時，以本機資料建立第一份備份
+      merged = local;
+    } else {
+      const map = new Map(cloud.map(c => [c.id, c]));
 
-    // 3. 雲端尚無檔案時，建立首次備份
-    if (!remote) {
-      stage = '建立首次雲端備份';
-
-      const out = await uploadCloud(local);
-      cloudFileId = out.id;
-      cloudModifiedTime = out.modifiedTime || null;
-
-      localStorage.setItem(
-        'bc_cloud_modified',
-        cloudModifiedTime || ''
-      );
-
+      // 僅在轉換初期保留舊版尚未同步的修改
       for (const c of local) {
-        c._dirty = false;
-        await putCard(c);
+        if (c._dirty) map.set(c.id, c);
       }
 
-      deletedIds.clear();
-      persistDeleted();
-
-      await refresh();
-      setStatus('首次雲端備份完成', 'ok');
-      return;
-    }
-
-    // 4. 下載雲端資料
-    stage = '下載雲端資料';
-    const cloudData = await downloadCloud(remote);
-    const cloudCards = cloudData.cards || [];
-
-    // 5. 合併本機待同步資料與雲端資料
-    stage = '合併本機與雲端資料';
-
-    const mergedMap = new Map(
-      cloudCards.map(c => [c.id, c])
-    );
-
-    for (const id of pendingIds) {
-      const localCard = local.find(c => c.id === id);
-
-      if (localCard) {
-        mergedMap.set(id, localCard);
-      } else {
-        mergedMap.delete(id);
+      // 保留舊版尚未同步的刪除紀錄
+      for (const id of deletedIds) {
+        map.delete(id);
       }
+
+      merged = Array.from(map.values());
     }
 
-    const merged = Array.from(mergedMap.values());
+    const hasLocalChanges =
+      cloud === null ||
+      local.some(c => c._dirty) ||
+      deletedIds.size > 0;
 
-    // 6. 上傳合併後資料
-    stage = '上傳合併資料';
-    const out = await uploadCloud(merged);
-
-    cloudFileId = out.id;
-    cloudModifiedTime = out.modifiedTime || null;
-
-    localStorage.setItem(
-      'bc_cloud_modified',
-      cloudModifiedTime || ''
-    );
-
-    // 7. 上傳成功後才清除同步標記
-    stage = '更新本機同步狀態';
-
-    for (const c of merged) {
-      c._dirty = false;
-      await putCard(c);
+    if (hasLocalChanges) {
+      const out = await uploadCloud(merged);
+      cloudFileId = out.id;
     }
+
+    await cacheCloudCards(merged);
 
     deletedIds.clear();
-    persistDeleted();
-
-    await refresh();
+    localStorage.removeItem('bc_deleted_ids');
 
     setStatus(
-      '同步完成 · ' + merged.length + ' 張名片',
+      '雲端資料已更新 · ' + merged.length + ' 張名片',
       'ok'
     );
 
   } catch (err) {
-    console.error('同步錯誤：', {
-      stage,
-      name: err.name,
-      message: err.message,
-      stack: err.stack
-    });
+    console.error('雲端同步錯誤：', err);
 
-    setStatus(
-      '同步失敗：' + stage + ' - ' + err.message,
-      'warn'
-    );
+    setStatus('讀取雲端失敗：' + err.message, 'warn');
 
     alert(
-      '同步失敗階段：' + stage +
-      '\n錯誤類型：' + err.name +
-      '\n錯誤訊息：' + err.message +
-      '\n\n本機資料及待同步標記仍保留，請勿清除網站資料。'
+      '讀取雲端失敗：' + err.message +
+      '\n\n本機快取仍保留，請勿清除網站資料。'
     );
 
   } finally {
     syncBusy = false;
-    $('syncBtn').disabled = false;
+    render();
   }
 }
 
+// ---------- 線上修改 ----------
+
+async function changeCloudCards(changeFn) {
+  if (!canWrite()) {
+    throw new Error('目前離線或尚未登入，不能修改名片。');
+  }
+
+  const cloud = await getCloudCards();
+  const current = cloud || await allCards();
+
+  const updated = await changeFn([...current]);
+
+  const out = await uploadCloud(updated);
+  cloudFileId = out.id;
+
+  // 雲端上傳成功後才更新本機快取
+  await cacheCloudCards(updated);
+
+  return updated;
+}
+
+// ---------- 新增與編輯表單 ----------
+
+$('cardForm').onsubmit = async e => {
+  e.preventDefault();
+
+  if (!canWrite()) {
+    alert('請先連線並登入 Google Drive，才能儲存名片。');
+    return;
+  }
+
+  const id = $('cardId').value || crypto.randomUUID();
+  const frontFile = $('front').files[0];
+  const backFile = $('back').files[0];
+
+  try {
+    const cloud = await getCloudCards();
+    const current = cloud || await allCards();
+
+    const old = current.find(x => x.id === id) || {};
+
+    const c = {
+      ...old,
+      id,
+      companyZh: $('companyZh').value.trim(),
+      companyEn: $('companyEn').value.trim(),
+      name: $('name').value.trim(),
+      title: $('title').value.trim(),
+      email: $('email').value.trim(),
+      phone: $('phone').value.trim(),
+      notes: $('notes').value.trim(),
+      ocrText: $('ocrText').value,
+
+      front: frontFile
+        ? await compressImage(frontFile)
+        : (old.front || null),
+
+      back: backFile
+        ? await compressImage(backFile)
+        : (old.back || null),
+
+      updatedAt: new Date().toISOString()
+    };
+
+    const updated = current.filter(x => x.id !== id);
+    updated.push(c);
+
+    const out = await uploadCloud(updated);
+    cloudFileId = out.id;
+
+    await cacheCloudCards(updated);
+    clearForm();
+
+    setStatus('名片已成功儲存至 Google Drive', 'ok');
+
+  } catch (err) {
+    console.error(err);
+
+    alert(
+      '儲存失敗：' + err.message +
+      '\n\n雲端尚未確認儲存，請重新檢查網路後再試。'
+    );
+
+    setStatus('儲存失敗：' + err.message, 'warn');
+  }
+};
+
+$('clearForm').onclick = clearForm;
+$('search').oninput = render;
+
+// ---------- Google 登入 ----------
+
+$('saveClient').onclick = () => {
+  clientId = $('clientId').value.trim();
+
+  localStorage.setItem('bc_google_client_id', clientId);
+
+  alert('已儲存 Client ID。請重新整理頁面後連結 Google Drive。');
+};
+
+$('howto').onclick = () =>
+  $('howtoText').classList.toggle('hidden');
+
+$('loginBtn').onclick = () => {
+  if (!clientId) {
+    alert('請先填入 Google OAuth Client ID');
+    return;
+  }
+
+  if (!window.google?.accounts?.oauth2) {
+    alert('Google 登入元件尚未載入，請確認網路後重試');
+    return;
+  }
+
+  const c = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: 'https://www.googleapis.com/auth/drive.appdata',
+
+    callback: async r => {
+      if (r.error) {
+        setStatus('Google 授權失敗', 'warn');
+        alert(r.error);
+        return;
+      }
+
+      token = r.access_token;
+
+      $('loginBtn').classList.add('hidden');
+      $('logoutBtn').classList.remove('hidden');
+
+      setStatus('Google Drive 已連結，正在讀取資料…', 'warn');
+
+      await syncNow();
+    }
+  });
+
+  c.requestAccessToken({ prompt: 'consent' });
+};
+
+$('logoutBtn').onclick = () => {
+  if (token && window.google?.accounts?.oauth2) {
+    google.accounts.oauth2.revoke(token, () => {});
+  }
+
+  token = null;
+
+  $('loginBtn').classList.remove('hidden');
+  $('logoutBtn').classList.add('hidden');
+
+  setStatus(
+    navigator.onLine ? '尚未登入 Google Drive' : '離線唯讀模式',
+    'warn'
+  );
+
+  render();
+};
+
 $('syncBtn').onclick = syncNow;
-function downloadJSON(obj,name){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-$('exportBtn').onclick=async()=>downloadJSON({schemaVersion:2,exportedAt:new Date().toISOString(),cards:await allCards()},'business-cards-backup.json');
-$('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.cards))throw Error('檔案格式不正確');if(!confirm('匯入會以相同 ID 的資料覆蓋本機名片，是否繼續？'))return;for(const c of d.cards){c._dirty=true;await putCard(c)}await refresh();setStatus('匯入完成，等待同步','warn')}catch(err){alert('匯入失敗：'+err.message)}e.target.value=''};
-$('csvBtn').onclick=async()=>{const cs=await allCards(),cols=['公司中文','公司英文','姓名','職稱','Email','電話','備註'];const keys=['companyZh','companyEn','name','title','email','phone','notes'];const csv=[cols,...cs.map(c=>keys.map(k=>c[k]||''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='business-cards.csv';a.click();URL.revokeObjectURL(a.href)};
-$('ocrBtn').onclick=async()=>{const files=[$('front').files[0],$('back').files[0]].filter(Boolean);if(!files.length){alert('請先選擇名片圖片');return}if(!window.Tesseract){alert('OCR 元件尚未載入，請確認網路連線');return}try{$('ocrState').textContent='辨識中…';let out='';for(const f of files){const r=await Tesseract.recognize(f,'chi_tra+eng');out+=r.data.text+'\n'}$('ocrText').value=out.trim();const email=out.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0];const phone=out.match(/(?:\+?\d[\d\s().-]{6,}\d)/)?.[0];if(email&&!$('email').value)$('email').value=email;if(phone&&!$('phone').value)$('phone').value=phone;$('ocrState').textContent='辨識完成，請人工確認欄位'}catch(e){$('ocrState').textContent='辨識失敗：'+e.message}};
-window.addEventListener('online',()=>{setStatus('網路已恢復，可同步','warn');if(token)syncNow()});window.addEventListener('offline',()=>setStatus('離線模式：資料保存在本機','warn'));
-(async()=>{await openDB();await refresh();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.warn);setStatus(navigator.onLine?'尚未登入 Google Drive':'離線模式：尚未登入','warn')})();
+
+// ---------- JSON 備份 ----------
+
+function downloadJSON(obj, name) {
+  const blob = new Blob(
+    [JSON.stringify(obj, null, 2)],
+    { type: 'application/json' }
+  );
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+$('exportBtn').onclick = async () => {
+  downloadJSON(
+    {
+      schemaVersion: 2,
+      exportedAt: new Date().toISOString(),
+      cards: await allCards()
+    },
+    'business-cards-backup.json'
+  );
+};
+
+$('importBtn').onclick = () => {
+  if (!canWrite()) {
+    alert('請連線並登入 Google Drive 後再匯入。');
+    return;
+  }
+
+  $('importFile').click();
+};
+
+$('importFile').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+
+  try {
+    const d = JSON.parse(await f.text());
+
+    if (!Array.isArray(d.cards)) {
+      throw Error('檔案格式不正確');
+    }
+
+    if (!confirm(
+      '匯入的名片將合併至雲端資料庫，同 ID 的名片會被覆蓋。是否繼續？'
+    )) return;
+
+    await changeCloudCards(cards => {
+      const map = new Map(cards.map(c => [c.id, c]));
+
+      for (const c of d.cards) {
+        map.set(c.id, c);
+      }
+
+      return Array.from(map.values());
+    });
+
+    alert('匯入並上傳 Google Drive 成功');
+    setStatus('匯入完成', 'ok');
+
+  } catch (err) {
+    alert('匯入失敗：' + err.message);
+  }
+
+  e.target.value = '';
+};
+
+// ---------- CSV 匯出 ----------
+
+$('csvBtn').onclick = async () => {
+  const cs = await allCards();
+
+  const cols = [
+    '公司中文', '公司英文', '姓名',
+    '職稱', 'Email', '電話', '備註'
+  ];
+
+  const keys = [
+    'companyZh', 'companyEn', 'name',
+    'title', 'email', 'phone', 'notes'
+  ];
+
+  const csv = [
+    cols,
+    ...cs.map(c => keys.map(k => c[k] || ''))
+  ].map(row =>
+    row.map(v =>
+      '"' + String(v).replace(/"/g, '""') + '"'
+    ).join(',')
+  ).join('\r\n');
+
+  const a = document.createElement('a');
+
+  a.href = URL.createObjectURL(
+    new Blob(['\ufeff' + csv], {
+      type: 'text/csv;charset=utf-8'
+    })
+  );
+
+  a.download = 'business-cards.csv';
+  a.click();
+
+  URL.revokeObjectURL(a.href);
+};
+
+// ---------- OCR ----------
+
+$('ocrBtn').onclick = async () => {
+  const files = [
+    $('front').files[0],
+    $('back').files[0]
+  ].filter(Boolean);
+
+  if (!files.length) {
+    alert('請先選擇名片圖片');
+    return;
+  }
+
+  if (!window.Tesseract) {
+    alert('OCR 元件尚未載入，請確認網路連線');
+    return;
+  }
+
+  try {
+    $('ocrState').textContent = '辨識中…';
+
+    let out = '';
+
+    for (const f of files) {
+      const r = await Tesseract.recognize(f, 'chi_tra+eng');
+      out += r.data.text + '\n';
+    }
+
+    $('ocrText').value = out.trim();
+
+    const email = out.match(
+      /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
+    )?.[0];
+
+    const phone = out.match(
+      /(?:\+?\d[\d\s().-]{6,}\d)/
+    )?.[0];
+
+    if (email && !$('email').value) {
+      $('email').value = email;
+    }
+
+    if (phone && !$('phone').value) {
+      $('phone').value = phone;
+    }
+
+    $('ocrState').textContent = '辨識完成，請人工確認欄位';
+
+  } catch (err) {
+    $('ocrState').textContent = '辨識失敗：' + err.message;
+  }
+};
+
+// ---------- 圖片放大功能 ----------
+
+$('cards').addEventListener('click', e => {
+  const img = e.target.closest('.thumbs img');
+  if (!img) return;
+
+  $('largeImage').src = img.src;
+  $('imageViewer').showModal();
+});
+
+$('closeImage').onclick = () => {
+  $('imageViewer').close();
+};
+
+$('imageViewer').addEventListener('click', e => {
+  if (e.target === $('imageViewer')) {
+    $('imageViewer').close();
+  }
+});
+
+$('imageViewer').addEventListener('close', () => {
+  $('largeImage').src = '';
+});
+
+// ---------- 網路狀態 ----------
+
+window.addEventListener('online', () => {
+  setStatus(
+    token
+      ? '網路已恢復，可讀取雲端'
+      : '網路已恢復，請登入 Google Drive',
+    'warn'
+  );
+
+  render();
+});
+
+window.addEventListener('offline', () => {
+  setStatus('離線唯讀模式：顯示本機快取', 'warn');
+  render();
+});
+
+// ---------- 啟動 ----------
+
+(async () => {
+  await openDB();
+  await refresh();
+
+  if (
+    'serviceWorker' in navigator &&
+    location.protocol.startsWith('http')
+  ) {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(console.warn);
+  }
+
+  setStatus(
+    navigator.onLine
+      ? '尚未登入 Google Drive'
+      : '離線唯讀模式：尚未登入',
+    'warn'
+  );
+
+  render();
+})();
 </script>
 </body></html>
