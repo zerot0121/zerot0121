@@ -149,7 +149,122 @@ async function uploadCloud(cards){
   return r.json();
 }
 async function downloadCloud(file){const r=await fetch('https://www.googleapis.com/drive/v3/files/'+file.id+'?alt=media',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('雲端下載失敗 '+r.status);return r.json()}
-message: err.message,
+async function syncNow() {
+  if (!token) {
+    setStatus('請先連結 Google Drive', 'warn');
+    return;
+  }
+
+  if (!navigator.onLine) {
+    setStatus('目前離線，資料已暫存', 'warn');
+    return;
+  }
+
+  if (syncBusy) return;
+
+  syncBusy = true;
+  $('syncBtn').disabled = true;
+
+  let stage = '準備同步';
+
+  try {
+    // 1. 讀取本機資料及待同步清單
+    stage = '讀取本機資料';
+    const local = await allCards();
+    recomputeDirty();
+
+    const pendingIds = new Set(dirtyIds);
+
+    // 2. 搜尋雲端檔案
+    stage = '搜尋雲端檔案';
+    const remote = await findCloudFile();
+    cloudFileId = remote?.id || null;
+
+    // 3. 雲端尚無檔案時，建立首次備份
+    if (!remote) {
+      stage = '建立首次雲端備份';
+
+      const out = await uploadCloud(local);
+      cloudFileId = out.id;
+      cloudModifiedTime = out.modifiedTime || null;
+
+      localStorage.setItem(
+        'bc_cloud_modified',
+        cloudModifiedTime || ''
+      );
+
+      for (const c of local) {
+        c._dirty = false;
+        await putCard(c);
+      }
+
+      deletedIds.clear();
+      persistDeleted();
+
+      await refresh();
+      setStatus('首次雲端備份完成', 'ok');
+      return;
+    }
+
+    // 4. 下載雲端資料
+    stage = '下載雲端資料';
+    const cloudData = await downloadCloud(remote);
+    const cloudCards = cloudData.cards || [];
+
+    // 5. 合併本機待同步資料與雲端資料
+    stage = '合併本機與雲端資料';
+
+    const mergedMap = new Map(
+      cloudCards.map(c => [c.id, c])
+    );
+
+    for (const id of pendingIds) {
+      const localCard = local.find(c => c.id === id);
+
+      if (localCard) {
+        mergedMap.set(id, localCard);
+      } else {
+        mergedMap.delete(id);
+      }
+    }
+
+    const merged = Array.from(mergedMap.values());
+
+    // 6. 上傳合併後資料
+    stage = '上傳合併資料';
+    const out = await uploadCloud(merged);
+
+    cloudFileId = out.id;
+    cloudModifiedTime = out.modifiedTime || null;
+
+    localStorage.setItem(
+      'bc_cloud_modified',
+      cloudModifiedTime || ''
+    );
+
+    // 7. 上傳成功後才清除同步標記
+    stage = '更新本機同步狀態';
+
+    for (const c of merged) {
+      c._dirty = false;
+      await putCard(c);
+    }
+
+    deletedIds.clear();
+    persistDeleted();
+
+    await refresh();
+
+    setStatus(
+      '同步完成 · ' + merged.length + ' 張名片',
+      'ok'
+    );
+
+  } catch (err) {
+    console.error('同步錯誤：', {
+      stage,
+      name: err.name,
+      message: err.message,
       stack: err.stack
     });
 
@@ -170,7 +285,8 @@ message: err.message,
     $('syncBtn').disabled = false;
   }
 }
-$('syncBtn').onclick=syncNow;
+
+$('syncBtn').onclick = syncNow;
 function downloadJSON(obj,name){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
 $('exportBtn').onclick=async()=>downloadJSON({schemaVersion:2,exportedAt:new Date().toISOString(),cards:await allCards()},'business-cards-backup.json');
 $('importBtn').onclick=()=>$('importFile').click();
